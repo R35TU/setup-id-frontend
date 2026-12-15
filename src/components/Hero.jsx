@@ -2,7 +2,7 @@ export default function Hero({ searchQuery, setSearchQuery, featuredSetup, onSel
   return (
     <div style={{
       display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))',
       gap: '40px',
       alignItems: 'center',
       padding: '24px 0 48px'
