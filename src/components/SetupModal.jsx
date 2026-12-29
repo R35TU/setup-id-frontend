@@ -1,6 +1,36 @@
 import { useState, useEffect } from 'react';
+import { API_ROOT } from '../config/api';
 
-const API_AI_PARSE = 'http://localhost:3000/ai/parse-setup';
+const API_AI_PARSE = `${API_ROOT}/ai/parse-setup`;
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_WIDTH = 1200;
+
+const compressImageFile = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.width > MAX_IMAGE_WIDTH ? MAX_IMAGE_WIDTH / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas tidak tersedia di peramban ini.'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = () => reject(new Error('Berkas gambar tidak dapat dibaca.'));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca berkas gambar.'));
+    reader.readAsDataURL(file);
+  });
 
 export default function SetupModal({
   isOpen,
@@ -24,7 +54,10 @@ export default function SetupModal({
     mouse: '',
     desk: '',
     other: '',
+    imageUrl: '',
   });
+  const [imageError, setImageError] = useState('');
+  const [imageLoading, setImageLoading] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
@@ -45,6 +78,7 @@ export default function SetupModal({
         mouse: initialData.mouse || '',
         desk: initialData.desk || '',
         other: initialData.other || '',
+        imageUrl: initialData.imageUrl || '',
       });
     } else {
       setFormData({
@@ -60,8 +94,11 @@ export default function SetupModal({
         mouse: '',
         desk: '',
         other: '',
+        imageUrl: '',
       });
     }
+    setImageError('');
+    setImageLoading(false);
     setAiPrompt('');
     setAiError('');
     setAiInfo('');
@@ -72,10 +109,48 @@ export default function SetupModal({
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    if (name === 'imageUrl') {
+      setImageError('');
+    }
     setFormData((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }));
+  };
+
+  const handleFileChange = async (e) => {
+    setImageError('');
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setImageError('Format foto harus JPG, PNG, atau WebP.');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > MAX_FILE_BYTES) {
+      setImageError('Ukuran berkas foto maksimal 5 MB.');
+      e.target.value = '';
+      return;
+    }
+
+    setImageLoading(true);
+    try {
+      const compressed = await compressImageFile(file);
+      if (compressed.length > 1500000) {
+        setImageError('Hasil kompresi foto masih terlalu besar. Pilih foto lain.');
+      } else {
+        setFormData((prev) => ({
+          ...prev,
+          imageUrl: compressed,
+        }));
+      }
+    } catch (err) {
+      setImageError(err.message || 'Gagal memproses foto.');
+    }
+    setImageLoading(false);
+    e.target.value = '';
   };
 
   const handleGenerateDraft = async () => {
@@ -157,6 +232,7 @@ export default function SetupModal({
     onSubmit({
       ...formData,
       estimatedBudget: Number(formData.estimatedBudget),
+      imageUrl: formData.imageUrl.trim(),
     });
   };
 
@@ -290,6 +366,82 @@ export default function SetupModal({
               onChange={handleChange}
               required
             />
+          </div>
+
+          <div>
+            <label
+              style={{
+                display: 'block',
+                fontSize: '13px',
+                fontWeight: 700,
+                marginBottom: '6px',
+              }}
+            >
+              Foto Setup (Upload File atau Link URL)
+            </label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleFileChange}
+                className="form-input"
+                style={{ paddingTop: '10px', fontSize: '13px' }}
+              />
+              <input
+                type="text"
+                name="imageUrl"
+                className="form-input"
+                placeholder="Atau tempel link foto https://..."
+                value={formData.imageUrl.startsWith('data:image/') ? '' : formData.imageUrl}
+                onChange={handleChange}
+              />
+              {imageLoading && (
+                <span className="mu" style={{ fontSize: '12px' }}>
+                  Mengompres foto...
+                </span>
+              )}
+              {imageError && (
+                <div
+                  style={{
+                    background: 'rgba(255, 95, 162, 0.12)',
+                    border: '1px solid #FF5FA2',
+                    color: '#FF5FA2',
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    fontSize: '12px',
+                  }}
+                >
+                  {imageError}
+                </div>
+              )}
+              {formData.imageUrl && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <img
+                    src={formData.imageUrl}
+                    alt="Preview setup"
+                    style={{
+                      width: '100%',
+                      maxHeight: '180px',
+                      objectFit: 'cover',
+                      borderRadius: '10px',
+                      border: '1px solid #3A3354',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => setFormData((prev) => ({ ...prev, imageUrl: '' }))}
+                    style={{
+                      background: '#3A3354',
+                      color: '#F4F1FF',
+                      alignSelf: 'flex-start',
+                    }}
+                  >
+                    Hapus Foto
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>

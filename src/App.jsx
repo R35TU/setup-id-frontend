@@ -5,8 +5,8 @@ import AuthModal from './components/AuthModal';
 import HomePage from './pages/HomePage';
 import DetailPage from './pages/DetailPage';
 import { initialSetups } from './data/initialSetups';
+import { API_ROOT } from './config/api';
 
-const API_ROOT = 'http://localhost:3000';
 const API_BASE = `${API_ROOT}/setups`;
 
 const getStoredUser = () => {
@@ -290,7 +290,7 @@ export default function App() {
         >
           <span>
             {isBackendConnected
-              ? 'Terhubung ke Backend NestJS API (http://localhost:3000/setups)'
+              ? `Terhubung ke Backend NestJS API (${API_ROOT}/setups)`
               : 'Mode Demo Standalone (Jalankan "npm run start:dev" di backend untuk mengaktifkan API)'}
           </span>
           <button

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { API_ROOT } from '../config/api';
 
-const API_AUTH = 'http://localhost:3000/auth';
+const API_AUTH = `${API_ROOT}/auth`;
 
 export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   const [mode, setMode] = useState('login');

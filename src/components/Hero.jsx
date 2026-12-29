@@ -52,9 +52,22 @@ export default function Hero({ searchQuery, setSearchQuery, featuredSetup, onSel
             onClick={() => onSelectSetup(featuredSetup.id)}
             style={{ '--c': '#FF9A3D', height: '100%', cursor: 'pointer' }}
           >
-            <div className="ph" style={{ background: featuredSetup.bgColor || '#CDB8A0' }}>
-              {featuredSetup.imageText || 'foto setup'}
-            </div>
+            {featuredSetup.imageUrl ? (
+              <img
+                src={featuredSetup.imageUrl}
+                alt={featuredSetup.title}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  display: 'block',
+                }}
+              />
+            ) : (
+              <div className="ph" style={{ background: featuredSetup.bgColor || '#CDB8A0' }}>
+                {featuredSetup.imageText || 'foto setup'}
+              </div>
+            )}
             <div className="cap">
               <b>{featuredSetup.title}</b>
               <span className="tg" style={{ background: '#FF9A3D' }}>
