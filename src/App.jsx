@@ -349,6 +349,9 @@ export default function App() {
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleSaveSetup}
         initialData={editingSetup}
+        token={token}
+        user={user}
+        onUnauthorized={handleUnauthorized}
       />
 
       <AuthModal
